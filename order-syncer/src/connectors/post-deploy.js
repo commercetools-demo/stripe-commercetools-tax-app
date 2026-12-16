@@ -17,12 +17,21 @@ async function postDeploy(properties) {
   const projectId = properties.get(CONNECT_GCP_PROJECT_ID_KEY);
 
   const apiRoot = createApiRoot();
-  await createChangedOrderSubscription(
-    apiRoot,
-    topicName,
-    projectId,
-    CTP_ORDER_CHANGE_SUBSCRIPTION_KEY
-  );
+  // This syncer only knows how to subscribe via Google Cloud Pub/Sub. On AWS-hosted
+  // Connect regions there is no GCP topic, so skip the subscription (the syncer stays
+  // inert) instead of failing the whole deployment. The tax calculator is unaffected.
+  if (topicName && projectId) {
+    await createChangedOrderSubscription(
+      apiRoot,
+      topicName,
+      projectId,
+      CTP_ORDER_CHANGE_SUBSCRIPTION_KEY
+    );
+  } else {
+    process.stdout.write(
+      'No GCP Pub/Sub topic available (non-GCP region); skipping order subscription.\n'
+    );
+  }
   await createCustomTypes(apiRoot);
 }
 
