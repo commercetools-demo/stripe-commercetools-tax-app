@@ -32,6 +32,8 @@ deployAs:
         - key: TAX_CODE_CATEGORY_MAPPING_JSON
           description: JSON string (with escaped double quotes) mapping commercetools categories to Stripe tax codes
           required: true
+        - key: TAX_CODE_ATTRIBUTE_MAPPING_JSON
+          description: Optional JSON mapping a variant attribute value to a Stripe tax code, e.g. {"attribute":"formatCode","map":{"ebook":"txcd_10305001"}}. Takes precedence over category tax codes.
         - key: SHIP_FROM_REQUIRED
           description: Whether to require a ship from address for tax calculations (true or false)
           default: 'true'

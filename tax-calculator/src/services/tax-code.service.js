@@ -33,6 +33,12 @@ class TaxCodeService {
     }
 
     try {
+      // STRATEGY 0 (ML patch): variant attribute -> tax code (print vs digital on one product)
+      const attributeTaxCode = this.getAttributeTaxCode(cartLineItem);
+      if (attributeTaxCode) {
+        return attributeTaxCode;
+      }
+
       // STRATEGY 1: Check category custom type
       const customTypeCategoryTaxCode = this.getCustomTypeCategoryTaxCode(productCategories || []);
       if (customTypeCategoryTaxCode) {
@@ -84,6 +90,34 @@ class TaxCodeService {
       });
       throw error;
     }
+  }
+
+  /**
+   * Variant attribute mapping (ML patch). Env TAX_CODE_ATTRIBUTE_MAPPING_JSON:
+   * {"attribute":"formatCode","map":{"ebook":"txcd_...","looseleaf":"txcd_..."}}
+   * Enum attribute values arrive as {key,label}; plain values are used as-is.
+   * @returns {string|null}
+   */
+  getAttributeTaxCode(cartLineItem) {
+    const raw = process.env.TAX_CODE_ATTRIBUTE_MAPPING_JSON;
+    if (!raw) return null;
+    let cfg;
+    try {
+      cfg = JSON.parse(raw);
+    } catch (e) {
+      logger.warn('TAX_CODE_ATTRIBUTE_MAPPING_JSON is not valid JSON; ignoring');
+      return null;
+    }
+    if (!cfg?.attribute || !cfg?.map) return null;
+    const attr = (cartLineItem.variant?.attributes || []).find(a => a.name === cfg.attribute);
+    if (!attr) return null;
+    const v = attr.value;
+    const key = v && typeof v === 'object' ? (v.key ?? v.label) : v;
+    const code = cfg.map[key];
+    if (code) {
+      logger.debug('Tax code from variant attribute', { attribute: cfg.attribute, key, code });
+    }
+    return code || null;
   }
 
   /**

@@ -4,6 +4,9 @@
  */
 class TaxCodeNotFoundError extends Error {
   constructor(productId, productName, categories) {
+    productName = typeof productName === 'string'
+      ? productName
+      : (productName?.en || productName?.['en-US'] || Object.values(productName || {})[0] || 'Unknown Product');
     const categoryNames = (categories || [])
       .map(cat => cat.name || cat.key || 'unknown')
       .join(', ');

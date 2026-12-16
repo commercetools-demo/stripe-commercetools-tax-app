@@ -5,6 +5,7 @@ import TaxCodeNotFoundError from '../errors/taxCodeNotFound.error.js';
 import TaxCodeShippingNotFoundError from '../errors/taxCodeShippingNotFound.error.js';
 import MissingTaxRateForCountry from '../errors/missingTaxRateForCountry.error.js';
 import ShipFromNotFoundError from '../errors/shipFromNotFoundError.js';
+import TaxJurisdictionMismatchError from '../errors/taxJurisdictionMismatch.error.js';
 import InvalidTaxDestinationError from '../errors/invalidTaxDestination.error.js';
 
 /**
@@ -29,6 +30,11 @@ class TaxErrorHandlerService {
     // Handle an unusable tax destination (delivery address without a country)
     if (error instanceof InvalidTaxDestinationError) {
       return this.handleInvalidTaxDestinationError(error, response);
+    }
+
+    if (error instanceof TaxJurisdictionMismatchError) {
+      logger.warn('Tax jurisdiction mismatch', { state: error.addressState, resolved: error.resolvedStates });
+      return response.status(HTTP_STATUS_BAD_REQUEST).json({ errors: [error.toCommercetoolsError()] });
     }
 
     // Handle tax code not found errors

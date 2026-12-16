@@ -1,3 +1,4 @@
+import TaxJurisdictionMismatchError from '../errors/taxJurisdictionMismatch.error.js';
 import { logger } from '../utils/logger.utils.js';
 import { createStripeClient } from '../clients/stripe.client.js';
 import shipFromService from './ship-from.service.js';
@@ -673,7 +674,27 @@ class TaxOrchestratorService {
       }))
   });
     
+    this.assertStateMatchesPostalCode(successful);
+
     return successful;
+  }
+
+  /**
+   * ML patch: refuse a US address whose state disagrees with the state Stripe resolved from the ZIP.
+   */
+  assertStateMatchesPostalCode(calculations) {
+    for (const calc of calculations) {
+      const addr = calc?.customer_details?.address;
+      if (!addr || addr.country !== 'US' || !addr.state) continue;
+      const resolved = [...new Set(
+        (calc.tax_breakdown || [])
+          .map(b => b?.tax_rate_details?.state)
+          .filter(Boolean)
+      )];
+      if (resolved.length > 0 && !resolved.includes(addr.state.toUpperCase())) {
+        throw new TaxJurisdictionMismatchError(addr.state, resolved, addr.postal_code);
+      }
+    }
   }
 
   /**
