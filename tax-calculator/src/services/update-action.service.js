@@ -272,13 +272,31 @@ class UpdateActionService {
       return null;
     }
 
-    return {
+    const currencyCode = calculation.currency?.toUpperCase() || 'USD';
+    const action = {
       action: "setCartTotalTax",
       externalTotalGross: {
-        currencyCode: calculation.currency?.toUpperCase() || 'USD',
+        currencyCode,
         centAmount: calculation.amount_total
       }
     };
+
+    // Report one combined "Tax" portion. Without externalTaxPortions the cart's
+    // taxedPrice.taxPortions is empty, and the hosted Checkout order summary builds its tax
+    // row from taxPortions, so the tax amount never appeared. One portion keeps the summary
+    // to a single Tax line (rather than one per jurisdiction).
+    const taxAmount = Number(calculation.tax_amount_exclusive) || 0;
+    const netAmount = calculation.amount_total - taxAmount;
+    if (netAmount > 0) {
+      action.externalTaxPortions = [
+        {
+          name: 'Tax',
+          rate: Number((taxAmount / netAmount).toFixed(6)),
+          amount: { currencyCode, centAmount: taxAmount }
+        }
+      ];
+    }
+    return action;
   }
 
   /**

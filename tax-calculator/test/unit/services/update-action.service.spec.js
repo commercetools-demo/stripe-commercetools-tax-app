@@ -632,6 +632,30 @@ describe('UpdateActionService', () => {
   });
 
   describe('createCartTotalTaxAction', () => {
+    it('reports one combined Tax portion so the Checkout summary can show a tax line', () => {
+      const result = updateActionService.createCartTotalTaxAction({
+        currency: 'usd',
+        amount_total: 13064,
+        tax_amount_exclusive: 1065
+      });
+
+      expect(result.externalTaxPortions).toEqual([
+        { name: 'Tax', rate: 0.088757, amount: { currencyCode: 'USD', centAmount: 1065 } }
+      ]);
+    });
+
+    it('reports a zero Tax portion when no tax applies', () => {
+      const result = updateActionService.createCartTotalTaxAction({
+        currency: 'usd',
+        amount_total: 11999,
+        tax_amount_exclusive: 0
+      });
+
+      expect(result.externalTaxPortions).toEqual([
+        { name: 'Tax', rate: 0, amount: { currencyCode: 'USD', centAmount: 0 } }
+      ]);
+    });
+
     it('should create setCartTotalTax action with amount_total', () => {
       const calculation = {
         currency: 'usd',
